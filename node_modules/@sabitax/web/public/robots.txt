@@ -1,0 +1,8 @@
+﻿User-agent: *
+Allow: /
+Allow: /seo/
+Allow: /llms.txt
+Allow: /llms-full.txt
+Disallow: /i/
+
+Sitemap: https://sabitax.link/sitemap.xml

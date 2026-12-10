@@ -1,0 +1,17 @@
+{
+    "name":  "@sabitax/api-worker",
+    "version":  "0.1.0",
+    "private":  true,
+    "scripts":  {
+                    "dev":  "wrangler dev --config ../../wrangler.toml",
+                    "deploy":  "wrangler deploy --config ../../wrangler.toml"
+                },
+    "dependencies":  {
+                         "@sabitax/database":  "*",
+                         "@sabitax/schema":  "*",
+                         "@sabitax/tax-engine":  "*",
+                         "@sabitax/types":  "*",
+                         "drizzle-orm":  "^0.36.0",
+                         "hono":  "^4.6.0"
+                     }
+}

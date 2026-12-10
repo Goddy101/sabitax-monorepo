@@ -1,0 +1,709 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import {
+  SEO_TOPICS,
+  getSeoTopicBySlug,
+  getRelatedSeoTopics,
+} from '../../data/seoTopics';
+
+const rawSlug = (Astro.params.topic || '').trim().toLowerCase();
+const topic = getSeoTopicBySlug(rawSlug);
+const apiBaseUrl = import.meta.env.PUBLIC_API_URL || 'http://localhost:8787';
+
+if (!topic) {
+  Astro.response.status = 404;
+} else {
+  Astro.response.headers.set('Cache-Control', 'public, max-age=3600, s-maxage=86400');
+}
+
+const canonicalUrl = topic
+  ? `https://sabitax.link/seo/${topic.slug}`
+  : 'https://sabitax.link/';
+
+const builderHref = topic
+  ? `/?template=${encodeURIComponent(topic.slug)}`
+  : '/';
+
+const relatedTopics = topic
+  ? getRelatedSeoTopics(topic.slug, 6)
+  : SEO_TOPICS.slice(0, 12);
+
+const structuredData = topic
+  ? [
+      {
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          {
+            '@type': 'ListItem',
+            position: 1,
+            name: 'SabiTax Home',
+            item: 'https://sabitax.link/',
+          },
+          {
+            '@type': 'ListItem',
+            position: 2,
+            name: topic.badge,
+            item: canonicalUrl,
+          },
+        ],
+      },
+      {
+        '@context': 'https://schema.org',
+        '@type': 'FAQPage',
+        mainEntity: topic.faqs.map((faq) => ({
+          '@type': 'Question',
+          name: faq.question,
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: faq.answer,
+          },
+        })),
+      },
+      {
+        '@context': 'https://schema.org',
+        '@type': 'SoftwareApplication',
+        name: topic.h1,
+        applicationCategory: 'FinanceApplication',
+        operatingSystem: 'Web',
+        offers: {
+          '@type': 'Offer',
+          price: '0',
+          priceCurrency: 'NGN',
+        },
+        url: canonicalUrl,
+        description: topic.metaDescription,
+      },
+    ]
+  : [];
+
+const safeJsonLd = JSON.stringify(structuredData).replace(/</g, '\\u003c');
+---
+
+<Layout
+  title={topic ? topic.title : 'Tax & Invoice Guides — SabiTax Nigeria'}
+  description={
+    topic
+      ? topic.metaDescription
+      : 'Browse free Nigerian tax calculators, NTA 2025 guides, and Naira invoice templates on SabiTax.'
+  }
+>
+  <Fragment slot="head">
+    <link rel="canonical" href={canonicalUrl} />
+    {topic ? (
+      <>
+        <meta name="robots" content="index, follow" />
+        <meta property="og:site_name" content="SabiTax" />
+        <meta property="og:type" content="article" />
+        <meta property="og:title" content={topic.title} />
+        <meta property="og:description" content={topic.metaDescription} />
+        <meta property="og:url" content={canonicalUrl} />
+        <meta name="twitter:card" content="summary" />
+        <meta name="twitter:title" content={topic.title} />
+        <meta name="twitter:description" content={topic.metaDescription} />
+        <script type="application/ld+json" set:html={safeJsonLd} />
+      </>
+    ) : (
+      <meta name="robots" content="noindex, follow" />
+    )}
+  </Fragment>
+
+  <div class="min-h-screen pb-16" id="seo-root" data-api-url={apiBaseUrl}>
+    <!-- Top Navigation -->
+    <header class="bg-emerald-950 text-white border-b border-emerald-900">
+      <div class="max-w-4xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3">
+        <a href="/" class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-emerald-500 text-emerald-950 font-extrabold flex items-center justify-center text-sm">
+            ST
+          </div>
+          <div>
+            <span class="font-bold tracking-tight text-base block leading-tight">SabiTax</span>
+            <span class="text-[11px] text-emerald-300/90 block">NTA 2025 Tax &amp; Invoice Tools</span>
+          </div>
+        </a>
+        <a
+          href={builderHref}
+          class="text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-emerald-950 px-3.5 py-2 rounded-xl transition"
+        >
+          {topic ? 'Use This Template →' : 'Free Invoice Generator →'}
+        </a>
+      </div>
+    </header>
+
+    {!topic ? (
+      <!-- Clean 404 Directory -->
+      <main class="max-w-4xl mx-auto px-4 pt-8 space-y-6">
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 space-y-3">
+          <h1 class="text-2xl font-extrabold text-slate-900">Nigerian Tax Calculators &amp; Invoice Templates</h1>
+          <p class="text-sm text-slate-600">
+            That specific guide URL was not found. Choose one of our verified Nigeria Tax Act (NTA) 2025 tools below or launch the free invoice generator.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {relatedTopics.map((item) => (
+            <a
+              href={`/seo/${item.slug}`}
+              class="bg-white rounded-2xl border border-slate-200 hover:border-emerald-600 p-5 shadow-sm transition space-y-1.5"
+            >
+              <span class="inline-block text-[11px] font-bold uppercase tracking-wider text-emerald-800 bg-emerald-50 px-2.5 py-0.5 rounded-full">
+                {item.badge}
+              </span>
+              <h2 class="text-base font-bold text-slate-900">{item.h1}</h2>
+              <p class="text-xs text-slate-600 line-clamp-2">{item.subtitle}</p>
+            </a>
+          ))}
+        </div>
+      </main>
+    ) : (
+      <main class="max-w-4xl mx-auto px-4 pt-6 space-y-6">
+        <!-- Breadcrumb -->
+        <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-xs text-slate-500">
+          <a href="/" class="hover:text-emerald-700 font-medium">Home</a>
+          <span>/</span>
+          <span class="text-emerald-800 font-semibold">{topic.badge}</span>
+        </nav>
+
+        <!-- Hero + Direct Answer Block (GEO-Optimized) -->
+        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-7 space-y-4">
+          <div class="inline-flex items-center gap-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-emerald-800 bg-emerald-50 px-3 py-1 rounded-full">
+              {topic.badge}
+            </span>
+            <span class="text-xs text-slate-400">Updated {topic.lastModified}</span>
+          </div>
+
+          <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight leading-tight">
+            {topic.h1}
+          </h1>
+          <p class="text-sm sm:text-base text-slate-600">{topic.subtitle}</p>
+
+          <!-- Key Statutory Summary Box -->
+          <div class="rounded-xl bg-slate-50 border-l-4 border-emerald-600 p-4 space-y-1">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-800">
+              Quick Summary (NTA 2025 Rule)
+            </p>
+            <p class="text-sm text-slate-800 leading-relaxed">{topic.tldrAnswer}</p>
+          </div>
+        </section>
+
+        <!-- Interactive Tax Calculator Card -->
+        <section
+          id="interactive-calc"
+          data-calc-kind={topic.calculatorKind}
+          class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-7 space-y-5"
+        >
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-4">
+            <div>
+              <h2 class="text-lg font-extrabold text-slate-900">
+                {topic.calculatorKind === 'cit'
+                  ? 'Interactive NTA 2025 CIT Exemption Checker'
+                  : topic.calculatorKind === 'wht'
+                    ? 'Interactive Nigerian WHT & TIN Penalty Calculator'
+                    : 'Interactive Nigerian 7.5% VAT Calculator'}
+              </h2>
+              <p class="text-xs text-slate-500 mt-0.5">
+                Adjust the Naira figures below to compute your exact position immediately.
+              </p>
+            </div>
+            <a
+              href={builderHref}
+              class="shrink-0 text-xs font-bold text-emerald-700 hover:text-emerald-900 underline underline-offset-2"
+            >
+              Open Pre-Filled Invoice Builder →
+            </a>
+          </div>
+
+          {topic.calculatorKind === 'cit' && (
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <div class="space-y-3.5">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1" for="cit-turnover">
+                    Annual Gross Turnover (₦)
+                  </label>
+                  <input
+                    id="cit-turnover"
+                    type="number"
+                    min="0"
+                    step="500000"
+                    value={topic.defaultAmount}
+                    class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-mono outline-none focus:border-emerald-600"
+                  />
+                </div>
+
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1" for="cit-assets">
+                    Total Fixed Assets Value (₦)
+                  </label>
+                  <input
+                    id="cit-assets"
+                    type="number"
+                    min="0"
+                    step="1000000"
+                    value={topic.defaultAssets ?? 35_000_000}
+                    class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-mono outline-none focus:border-emerald-600"
+                  />
+                </div>
+
+                <label class="flex items-center gap-2.5 cursor-pointer pt-1">
+                  <input
+                    id="cit-professional"
+                    type="checkbox"
+                    checked={topic.defaultIsProfessional ?? false}
+                    class="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-600"
+                  />
+                  <span class="text-xs font-medium text-slate-700">
+                    Business provides professional services (consulting, legal, accounting, medical)
+                  </span>
+                </label>
+              </div>
+
+              <div id="cit-result-box" class="rounded-xl bg-emerald-950 text-white p-5 flex flex-col justify-between space-y-4">
+                <div>
+                  <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-300">
+                    NTA 2025 Classification
+                  </span>
+                  <p id="cit-status-title" class="text-xl font-extrabold mt-1">
+                    0% CIT Small Company Exempt
+                  </p>
+                  <p id="cit-status-desc" class="text-xs text-emerald-200/90 mt-1.5 leading-relaxed">
+                    Your turnover is ≤ ₦100M and assets are ≤ ₦250M.
+                  </p>
+                </div>
+                <div class="pt-3 border-t border-emerald-800/80 flex items-center justify-between text-xs">
+                  <span class="text-emerald-300">Applicable CIT Rate</span>
+                  <span id="cit-rate-badge" class="font-mono font-extrabold text-base text-emerald-400">0%</span>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {topic.calculatorKind === 'wht' && (
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <div class="space-y-3.5">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1" for="wht-amount">
+                    Pre-VAT Invoice Subtotal (₦)
+                  </label>
+                  <input
+                    id="wht-amount"
+                    type="number"
+                    min="0"
+                    step="10000"
+                    value={topic.defaultAmount}
+                    class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-mono outline-none focus:border-emerald-600"
+                  />
+                </div>
+
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1" for="wht-rate">
+                    Transaction Type (Standard Resident Rate)
+                  </label>
+                  <select
+                    id="wht-rate"
+                    class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-white outline-none focus:border-emerald-600"
+                  >
+                    <option value="0.05" selected={(topic.defaultWhtRate ?? 0.05) === 0.05}>
+                      Consultancy / Technical / Agency Services (5%)
+                    </option>
+                    <option value="0.02" selected={topic.defaultWhtRate === 0.02}>
+                      Supply of Goods / Construction / Haulage (2%)
+                    </option>
+                    <option value="0.10" selected={topic.defaultWhtRate === 0.1}>
+                      Rent / Dividends / Royalties (10%)
+                    </option>
+                  </select>
+                </div>
+
+                <label class="flex items-center gap-2.5 cursor-pointer pt-1">
+                  <input
+                    id="wht-has-tin"
+                    type="checkbox"
+                    checked
+                    class="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-600"
+                  />
+                  <span class="text-xs font-medium text-slate-700">
+                    Valid 13-digit NRS Tax ID (TIN) is shown on invoice
+                  </span>
+                </label>
+              </div>
+
+              <div class="rounded-xl bg-emerald-950 text-white p-5 space-y-3">
+                <div class="flex justify-between items-center text-xs">
+                  <span class="text-emerald-300">Effective WHT Rate</span>
+                  <span id="wht-applied-rate" class="font-mono font-bold text-sm">5.0%</span>
+                </div>
+                <div class="flex justify-between items-center text-xs">
+                  <span class="text-emerald-300">WHT Deducted by Client</span>
+                  <span id="wht-deducted" class="font-mono font-bold text-sm text-amber-300">₦0.00</span>
+                </div>
+                <div class="pt-3 border-t border-emerald-800/80 flex justify-between items-center">
+                  <span class="text-xs font-semibold text-emerald-200">Net Cash You Receive</span>
+                  <span id="wht-net-payout" class="font-mono font-extrabold text-xl text-emerald-400">₦0.00</span>
+                </div>
+                <p id="wht-warning-note" class="text-[11px] text-emerald-200/80 leading-relaxed pt-1"></p>
+              </div>
+            </div>
+          )}
+
+          {topic.calculatorKind === 'vat' && (
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <div class="space-y-3.5">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1" for="vat-amount">
+                    Invoice Amount (₦)
+                  </label>
+                  <input
+                    id="vat-amount"
+                    type="number"
+                    min="0"
+                    step="10000"
+                    value={topic.defaultAmount}
+                    class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-mono outline-none focus:border-emerald-600"
+                  />
+                </div>
+
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1" for="vat-mode">
+                    Calculation Mode
+                  </label>
+                  <select
+                    id="vat-mode"
+                    class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-white outline-none focus:border-emerald-600"
+                  >
+                    <option value="ADD_VAT">Add 7.5% VAT to Net Subtotal</option>
+                    <option value="EXTRACT_VAT">Extract 7.5% VAT from VAT-Inclusive Total</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="rounded-xl bg-emerald-950 text-white p-5 space-y-3">
+                <div class="flex justify-between items-center text-xs">
+                  <span class="text-emerald-300">Net Subtotal (Excl. VAT)</span>
+                  <span id="vat-net" class="font-mono font-bold text-sm">₦0.00</span>
+                </div>
+                <div class="flex justify-between items-center text-xs">
+                  <span class="text-emerald-300">Nigerian VAT (7.5%)</span>
+                  <span id="vat-tax" class="font-mono font-bold text-sm text-amber-300">₦0.00</span>
+                </div>
+                <div class="pt-3 border-t border-emerald-800/80 flex justify-between items-center">
+                  <span class="text-xs font-semibold text-emerald-200">Gross Invoice Total</span>
+                  <span id="vat-gross" class="font-mono font-extrabold text-xl text-emerald-400">₦0.00</span>
+                </div>
+              </div>
+            </div>
+          )}
+        </section>
+
+        <!-- Two-Column Rules & Invoice Checklist -->
+        <section class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
+            <h2 class="text-base font-extrabold text-slate-900">Key Statutory Rules to Know</h2>
+            <ul class="space-y-2.5 text-xs sm:text-sm text-slate-700 list-disc pl-4">
+              {topic.keyRules.map((rule) => (
+                <li class="leading-relaxed">{rule}</li>
+              ))}
+            </ul>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-col justify-between space-y-4">
+            <div class="space-y-3">
+              <h2 class="text-base font-extrabold text-slate-900">Mandatory Invoice Checklist</h2>
+              <ul class="space-y-2 text-xs sm:text-sm text-slate-700">
+                {topic.invoiceChecklist.map((item) => (
+                  <li class="flex items-start gap-2">
+                    <span class="text-emerald-600 font-bold mt-0.5">✓</span>
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <a
+              href={builderHref}
+              class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm text-center shadow-sm transition block"
+            >
+              Generate Free Compliant Invoice →
+            </a>
+          </div>
+        </section>
+
+        <!-- Conversion / Compliance Assistance Banner -->
+        <section class="rounded-2xl bg-amber-50 border border-amber-200/90 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="space-y-1">
+            <h2 class="text-base font-extrabold text-amber-950">{topic.waitlistHeading}</h2>
+            <p class="text-xs sm:text-sm text-amber-900/90 max-w-xl">{topic.waitlistDescription}</p>
+          </div>
+          <button
+            type="button"
+            id="open-seo-waitlist-btn"
+            data-feature={topic.waitlistFeature}
+            class="shrink-0 px-5 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs sm:text-sm transition"
+          >
+            {topic.waitlistButtonText}
+          </button>
+        </section>
+
+        <!-- FAQ Section -->
+        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-7 space-y-4">
+          <h2 class="text-lg font-extrabold text-slate-900">Frequently Asked Questions</h2>
+          <div class="divide-y divide-slate-100">
+            {topic.faqs.map((faq) => (
+              <div class="py-3.5 first:pt-0 last:pb-0 space-y-1.5">
+                <h3 class="text-sm font-bold text-slate-900">{faq.question}</h3>
+                <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">{faq.answer}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <!-- Related Nigerian Tax & Invoice Guides (Category-Balanced Internal Linking) -->
+        <section class="space-y-3">
+          <h2 class="text-sm font-bold uppercase tracking-wider text-slate-500">
+            Related Nigerian Tax Calculators &amp; Invoice Templates
+          </h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {relatedTopics.map((rel) => (
+              <a
+                href={`/seo/${rel.slug}`}
+                class="bg-white rounded-xl border border-slate-200 hover:border-emerald-600 p-4 transition space-y-1"
+              >
+                <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-700">
+                  {rel.badge}
+                </span>
+                <h3 class="text-xs sm:text-sm font-bold text-slate-900 line-clamp-2">{rel.h1}</h3>
+              </a>
+            ))}
+          </div>
+        </section>
+      </main>
+    )}
+
+    <!-- Waitlist Lead Capture Modal -->
+    <div id="seo-waitlist-modal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs hidden items-center justify-center p-4 z-50">
+      <div class="bg-white rounded-2xl max-w-md w-full p-5 space-y-4 shadow-xl">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <h3 class="text-base font-bold text-slate-900">
+              {topic ? topic.waitlistHeading : 'Priority Compliance Support'}
+            </h3>
+            <p class="text-xs text-slate-600 mt-1">
+              Enter your WhatsApp number and our accredited partner team will message you with next steps.
+            </p>
+          </div>
+          <button type="button" id="close-seo-modal-btn" class="text-slate-400 hover:text-slate-700 text-lg leading-none">
+            &times;
+          </button>
+        </div>
+
+        <form id="seo-waitlist-form" class="space-y-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1" for="seo-business-name">
+              Business or Your Name (Optional)
+            </label>
+            <input
+              id="seo-business-name"
+              type="text"
+              placeholder="e.g. Apex Logistics Nigeria"
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:border-emerald-600"
+            />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1" for="seo-phone">
+              WhatsApp Phone Number *
+            </label>
+            <input
+              id="seo-phone"
+              type="tel"
+              required
+              placeholder="e.g. 0803 123 4567"
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:border-emerald-600"
+            />
+          </div>
+          <p id="seo-form-feedback" class="text-xs font-medium hidden"></p>
+          <button
+            type="submit"
+            id="seo-submit-btn"
+            class="w-full py-2.5 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 text-white font-bold text-sm"
+          >
+            Request WhatsApp Callback
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</Layout>
+
+<script>
+  import { isSmallCompanyExempt, calculateWht } from '@sabitax/tax-engine';
+
+  const root = document.getElementById('seo-root');
+  const API_BASE = root?.dataset.apiUrl || 'http://localhost:8787';
+  const calcEl = document.getElementById('interactive-calc');
+  const calcKind = calcEl?.dataset.calcKind;
+
+  const formatNaira = (amount: number): string =>
+    '₦' + Number(amount || 0).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  // 1. CIT Calculator Logic
+  if (calcKind === 'cit') {
+    const turnoverInput = document.getElementById('cit-turnover') as HTMLInputElement;
+    const assetsInput = document.getElementById('cit-assets') as HTMLInputElement;
+    const profInput = document.getElementById('cit-professional') as HTMLInputElement;
+    const titleEl = document.getElementById('cit-status-title')!;
+    const descEl = document.getElementById('cit-status-desc')!;
+    const rateEl = document.getElementById('cit-rate-badge')!;
+
+    const updateCit = () => {
+      const annualTurnover = Math.max(0, Number(turnoverInput.value) || 0);
+      const fixedAssets = Math.max(0, Number(assetsInput.value) || 0);
+      const isProfessionalService = profInput.checked;
+
+      const exempt = isSmallCompanyExempt({ annualTurnover, fixedAssets, isProfessionalService });
+      if (exempt) {
+        titleEl.textContent = '0% CIT Small Company Exempt';
+        descEl.textContent =
+          'Qualifies for 0% Company Income Tax under NTA 2025 (turnover ≤ ₦100M, fixed assets ≤ ₦250M). Annual nil filing by June 30 still applies.';
+        rateEl.textContent = '0%';
+        rateEl.className = 'font-mono font-extrabold text-base text-emerald-400';
+      } else {
+        titleEl.textContent = 'Standard Corporate Tax Applies';
+        descEl.textContent = isProfessionalService
+          ? 'Professional service firms are excluded from the small-company CIT exemption under NTA 2025.'
+          : 'Exceeds the ₦100M turnover or ₦250M fixed-asset small-company threshold under NTA 2025.';
+        rateEl.textContent = 'Assessable';
+        rateEl.className = 'font-mono font-extrabold text-base text-amber-300';
+      }
+    };
+
+    [turnoverInput, assetsInput, profInput].forEach((el) => el?.addEventListener('input', updateCit));
+    updateCit();
+  }
+
+  // 2. WHT Calculator Logic
+  if (calcKind === 'wht') {
+    const amountInput = document.getElementById('wht-amount') as HTMLInputElement;
+    const rateSelect = document.getElementById('wht-rate') as HTMLSelectElement;
+    const tinCheck = document.getElementById('wht-has-tin') as HTMLInputElement;
+    const appliedEl = document.getElementById('wht-applied-rate')!;
+    const deductedEl = document.getElementById('wht-deducted')!;
+    const netEl = document.getElementById('wht-net-payout')!;
+    const noteEl = document.getElementById('wht-warning-note')!;
+
+    const updateWht = () => {
+      const amount = Math.max(0, Number(amountInput.value) || 0);
+      const baseRate = Number(rateSelect.value) || 0.05;
+      const hasTin = tinCheck.checked;
+
+      const result = calculateWht(amount, baseRate, hasTin);
+      appliedEl.textContent = `${(result.rateApplied * 100).toFixed(1)}%${result.doubled ? ' (Doubled — No TIN)' : ''}`;
+      deductedEl.textContent = formatNaira(result.whtAmount);
+      netEl.textContent = formatNaira(Math.max(0, amount - result.whtAmount));
+
+      if (result.doubled) {
+        noteEl.textContent = `Missing a TIN costs you an extra ${formatNaira(result.whtAmount / 2)} on this invoice alone.`;
+      } else if (amount > 0 && amount <= 2_000_000) {
+        noteEl.textContent =
+          'Note: If your business qualifies as a small business with a valid TIN and monthly transactions with this client are ≤ ₦2M, WHT deduction may be exempt.';
+      } else {
+        noteEl.textContent = 'Request your WHT credit note receipt from the client to offset your annual income tax.';
+      }
+    };
+
+    [amountInput, rateSelect, tinCheck].forEach((el) => el?.addEventListener('input', updateWht));
+    updateWht();
+  }
+
+  // 3. VAT Calculator Logic
+  if (calcKind === 'vat') {
+    const amountInput = document.getElementById('vat-amount') as HTMLInputElement;
+    const modeSelect = document.getElementById('vat-mode') as HTMLSelectElement;
+    const netEl = document.getElementById('vat-net')!;
+    const taxEl = document.getElementById('vat-tax')!;
+    const grossEl = document.getElementById('vat-gross')!;
+
+    const updateVat = () => {
+      const amount = Math.max(0, Number(amountInput.value) || 0);
+      const mode = modeSelect.value;
+
+      if (mode === 'EXTRACT_VAT') {
+        const net = Number((amount / 1.075).toFixed(2));
+        const vat = Number((amount - net).toFixed(2));
+        netEl.textContent = formatNaira(net);
+        taxEl.textContent = formatNaira(vat);
+        grossEl.textContent = formatNaira(amount);
+      } else {
+        const vat = Number((amount * 0.075).toFixed(2));
+        const gross = Number((amount + vat).toFixed(2));
+        netEl.textContent = formatNaira(amount);
+        taxEl.textContent = formatNaira(vat);
+        grossEl.textContent = formatNaira(gross);
+      }
+    };
+
+    [amountInput, modeSelect].forEach((el) => el?.addEventListener('input', updateVat));
+    updateVat();
+  }
+
+  // 4. Waitlist Lead Modal
+  const openBtn = document.getElementById('open-seo-waitlist-btn') as HTMLButtonElement | null;
+  const closeBtn = document.getElementById('close-seo-modal-btn');
+  const modal = document.getElementById('seo-waitlist-modal');
+  const form = document.getElementById('seo-waitlist-form') as HTMLFormElement | null;
+  const feedbackEl = document.getElementById('seo-form-feedback');
+
+  openBtn?.addEventListener('click', () => {
+    feedbackEl?.classList.add('hidden');
+    modal?.classList.remove('hidden');
+    modal?.classList.add('flex');
+  });
+
+  closeBtn?.addEventListener('click', () => {
+    modal?.classList.add('hidden');
+    modal?.classList.remove('flex');
+  });
+
+  form?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const phoneInput = document.getElementById('seo-phone') as HTMLInputElement;
+    const bizInput = document.getElementById('seo-business-name') as HTMLInputElement;
+    const submitBtn = document.getElementById('seo-submit-btn') as HTMLButtonElement;
+    const feature = openBtn?.dataset.feature || 'CAC_TIN_SETUP';
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Sending...';
+
+    try {
+      const res = await fetch(`${API_BASE}/api/waitlist`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          featureRequested: feature,
+          contactPhone: phoneInput.value.trim(),
+          businessName: bizInput.value.trim() || undefined,
+        }),
+      });
+
+      if (feedbackEl) {
+        feedbackEl.classList.remove('hidden', 'text-rose-600', 'text-emerald-700');
+        if (res.ok) {
+          feedbackEl.textContent = 'Request received! Our partner team will message you on WhatsApp.';
+          feedbackEl.classList.add('text-emerald-700');
+          phoneInput.value = '';
+        } else {
+          feedbackEl.textContent = 'Please enter a valid 11-digit Nigerian WhatsApp phone number.';
+          feedbackEl.classList.add('text-rose-600');
+        }
+      }
+    } catch {
+      if (feedbackEl) {
+        feedbackEl.textContent = 'Network delay — please try again in a moment.';
+        feedbackEl.classList.remove('hidden');
+        feedbackEl.classList.add('text-rose-600');
+      }
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Request WhatsApp Callback';
+    }
+  });
+</script>

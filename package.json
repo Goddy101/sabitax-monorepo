@@ -1,0 +1,22 @@
+{
+  "name": "sabitax-monorepo",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -n WEB,API -c cyan,green \"npm run dev --workspace=@sabitax/web\" \"npm run dev --workspace=@sabitax/api-worker\"",
+    "build": "npm run build --workspaces --if-present",
+    "db:generate": "npm run generate --workspace=@sabitax/database",
+    "db:migrate:local": "npx wrangler d1 migrations apply sabitax-db --local",
+    "db:migrate:prod": "npx wrangler d1 migrations apply sabitax-db --remote"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20260401.0",
+    "concurrently": "^9.2.5",
+    "drizzle-kit": "^0.30.0",
+    "typescript": "^5.7.0",
+    "wrangler": "^3.114.17"
+  }
+}
