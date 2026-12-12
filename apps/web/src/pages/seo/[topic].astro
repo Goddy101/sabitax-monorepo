@@ -1,4 +1,4 @@
----
+﻿---
 import Layout from '../../layouts/Layout.astro';
 import {
   SEO_TOPICS,
@@ -125,13 +125,12 @@ const safeJsonLd = JSON.stringify(structuredData).replace(/</g, '\\u003c');
           href={builderHref}
           class="text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-emerald-950 px-3.5 py-2 rounded-xl transition"
         >
-          {topic ? 'Use This Template →' : 'Free Invoice Generator →'}
+          {topic ? 'Use This Template' : 'Free Invoice Generator'} &rarr;
         </a>
       </div>
     </header>
 
     {!topic ? (
-      <!-- Clean 404 Directory -->
       <main class="max-w-4xl mx-auto px-4 pt-8 space-y-6">
         <div class="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 space-y-3">
           <h1 class="text-2xl font-extrabold text-slate-900">Nigerian Tax Calculators &amp; Invoice Templates</h1>
@@ -210,7 +209,7 @@ const safeJsonLd = JSON.stringify(structuredData).replace(/</g, '\\u003c');
               href={builderHref}
               class="shrink-0 text-xs font-bold text-emerald-700 hover:text-emerald-900 underline underline-offset-2"
             >
-              Open Pre-Filled Invoice Builder →
+              Open Pre-Filled Invoice Builder &rarr;
             </a>
           </div>
 
@@ -267,7 +266,7 @@ const safeJsonLd = JSON.stringify(structuredData).replace(/</g, '\\u003c');
                     0% CIT Small Company Exempt
                   </p>
                   <p id="cit-status-desc" class="text-xs text-emerald-200/90 mt-1.5 leading-relaxed">
-                    Your turnover is ≤ ₦100M and assets are ≤ ₦250M.
+                    Your turnover is &le; ₦100M and assets are &le; ₦250M.
                   </p>
                 </div>
                 <div class="pt-3 border-t border-emerald-800/80 flex items-center justify-between text-xs">
@@ -412,7 +411,7 @@ const safeJsonLd = JSON.stringify(structuredData).replace(/</g, '\\u003c');
               <ul class="space-y-2 text-xs sm:text-sm text-slate-700">
                 {topic.invoiceChecklist.map((item) => (
                   <li class="flex items-start gap-2">
-                    <span class="text-emerald-600 font-bold mt-0.5">✓</span>
+                    <span class="text-emerald-600 font-bold mt-0.5">&#10003;</span>
                     <span>{item}</span>
                   </li>
                 ))}
@@ -423,7 +422,7 @@ const safeJsonLd = JSON.stringify(structuredData).replace(/</g, '\\u003c');
               href={builderHref}
               class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm text-center shadow-sm transition block"
             >
-              Generate Free Compliant Invoice →
+              Generate Free Compliant Invoice &rarr;
             </a>
           </div>
         </section>
@@ -547,102 +546,108 @@ const safeJsonLd = JSON.stringify(structuredData).replace(/</g, '\\u003c');
 
   // 1. CIT Calculator Logic
   if (calcKind === 'cit') {
-    const turnoverInput = document.getElementById('cit-turnover') as HTMLInputElement;
-    const assetsInput = document.getElementById('cit-assets') as HTMLInputElement;
-    const profInput = document.getElementById('cit-professional') as HTMLInputElement;
-    const titleEl = document.getElementById('cit-status-title')!;
-    const descEl = document.getElementById('cit-status-desc')!;
-    const rateEl = document.getElementById('cit-rate-badge')!;
+    const turnoverInput = document.getElementById('cit-turnover') as HTMLInputElement | null;
+    const assetsInput = document.getElementById('cit-assets') as HTMLInputElement | null;
+    const profInput = document.getElementById('cit-professional') as HTMLInputElement | null;
+    const titleEl = document.getElementById('cit-status-title');
+    const descEl = document.getElementById('cit-status-desc');
+    const rateEl = document.getElementById('cit-rate-badge');
 
-    const updateCit = () => {
-      const annualTurnover = Math.max(0, Number(turnoverInput.value) || 0);
-      const fixedAssets = Math.max(0, Number(assetsInput.value) || 0);
-      const isProfessionalService = profInput.checked;
+    if (turnoverInput && assetsInput && profInput && titleEl && descEl && rateEl) {
+      const updateCit = () => {
+        const annualTurnover = Math.max(0, Number(turnoverInput.value) || 0);
+        const fixedAssets = Math.max(0, Number(assetsInput.value) || 0);
+        const isProfessionalService = profInput.checked;
 
-      const exempt = isSmallCompanyExempt({ annualTurnover, fixedAssets, isProfessionalService });
-      if (exempt) {
-        titleEl.textContent = '0% CIT Small Company Exempt';
-        descEl.textContent =
-          'Qualifies for 0% Company Income Tax under NTA 2025 (turnover ≤ ₦100M, fixed assets ≤ ₦250M). Annual nil filing by June 30 still applies.';
-        rateEl.textContent = '0%';
-        rateEl.className = 'font-mono font-extrabold text-base text-emerald-400';
-      } else {
-        titleEl.textContent = 'Standard Corporate Tax Applies';
-        descEl.textContent = isProfessionalService
-          ? 'Professional service firms are excluded from the small-company CIT exemption under NTA 2025.'
-          : 'Exceeds the ₦100M turnover or ₦250M fixed-asset small-company threshold under NTA 2025.';
-        rateEl.textContent = 'Assessable';
-        rateEl.className = 'font-mono font-extrabold text-base text-amber-300';
-      }
-    };
+        const exempt = isSmallCompanyExempt({ annualTurnover, fixedAssets, isProfessionalService });
+        if (exempt) {
+          titleEl.textContent = '0% CIT Small Company Exempt';
+          descEl.textContent =
+            'Qualifies for 0% Company Income Tax under NTA 2025 (turnover ≤ ₦100M, fixed assets ≤ ₦250M). Annual nil filing by June 30 still applies.';
+          rateEl.textContent = '0%';
+          rateEl.className = 'font-mono font-extrabold text-base text-emerald-400';
+        } else {
+          titleEl.textContent = 'Standard Corporate Tax Applies';
+          descEl.textContent = isProfessionalService
+            ? 'Professional service firms are excluded from the small-company CIT exemption under NTA 2025.'
+            : 'Exceeds the ₦100M turnover or ₦250M fixed-asset small-company threshold under NTA 2025.';
+          rateEl.textContent = 'Assessable';
+          rateEl.className = 'font-mono font-extrabold text-base text-amber-300';
+        }
+      };
 
-    [turnoverInput, assetsInput, profInput].forEach((el) => el?.addEventListener('input', updateCit));
-    updateCit();
+      [turnoverInput, assetsInput, profInput].forEach((el) => el.addEventListener('input', updateCit));
+      updateCit();
+    }
   }
 
   // 2. WHT Calculator Logic
   if (calcKind === 'wht') {
-    const amountInput = document.getElementById('wht-amount') as HTMLInputElement;
-    const rateSelect = document.getElementById('wht-rate') as HTMLSelectElement;
-    const tinCheck = document.getElementById('wht-has-tin') as HTMLInputElement;
-    const appliedEl = document.getElementById('wht-applied-rate')!;
-    const deductedEl = document.getElementById('wht-deducted')!;
-    const netEl = document.getElementById('wht-net-payout')!;
-    const noteEl = document.getElementById('wht-warning-note')!;
+    const amountInput = document.getElementById('wht-amount') as HTMLInputElement | null;
+    const rateSelect = document.getElementById('wht-rate') as HTMLSelectElement | null;
+    const tinCheck = document.getElementById('wht-has-tin') as HTMLInputElement | null;
+    const appliedEl = document.getElementById('wht-applied-rate');
+    const deductedEl = document.getElementById('wht-deducted');
+    const netEl = document.getElementById('wht-net-payout');
+    const noteEl = document.getElementById('wht-warning-note');
 
-    const updateWht = () => {
-      const amount = Math.max(0, Number(amountInput.value) || 0);
-      const baseRate = Number(rateSelect.value) || 0.05;
-      const hasTin = tinCheck.checked;
+    if (amountInput && rateSelect && tinCheck && appliedEl && deductedEl && netEl && noteEl) {
+      const updateWht = () => {
+        const amount = Math.max(0, Number(amountInput.value) || 0);
+        const baseRate = Number(rateSelect.value) || 0.05;
+        const hasTin = tinCheck.checked;
 
-      const result = calculateWht(amount, baseRate, hasTin);
-      appliedEl.textContent = `${(result.rateApplied * 100).toFixed(1)}%${result.doubled ? ' (Doubled — No TIN)' : ''}`;
-      deductedEl.textContent = formatNaira(result.whtAmount);
-      netEl.textContent = formatNaira(Math.max(0, amount - result.whtAmount));
+        const result = calculateWht(amount, baseRate, hasTin);
+        appliedEl.textContent = `${(result.rateApplied * 100).toFixed(1)}%${result.doubled ? ' (Doubled — No TIN)' : ''}`;
+        deductedEl.textContent = formatNaira(result.whtAmount);
+        netEl.textContent = formatNaira(Math.max(0, amount - result.whtAmount));
 
-      if (result.doubled) {
-        noteEl.textContent = `Missing a TIN costs you an extra ${formatNaira(result.whtAmount / 2)} on this invoice alone.`;
-      } else if (amount > 0 && amount <= 2_000_000) {
-        noteEl.textContent =
-          'Note: If your business qualifies as a small business with a valid TIN and monthly transactions with this client are ≤ ₦2M, WHT deduction may be exempt.';
-      } else {
-        noteEl.textContent = 'Request your WHT credit note receipt from the client to offset your annual income tax.';
-      }
-    };
+        if (result.doubled) {
+          noteEl.textContent = `Missing a TIN costs you an extra ${formatNaira(result.whtAmount / 2)} on this invoice alone.`;
+        } else if (amount > 0 && amount <= 2_000_000) {
+          noteEl.textContent =
+            'Note: If your business qualifies as a small business with a valid TIN and monthly transactions with this client are ≤ ₦2M, WHT deduction may be exempt.';
+        } else {
+          noteEl.textContent = 'Request your WHT credit note receipt from the client to offset your annual income tax.';
+        }
+      };
 
-    [amountInput, rateSelect, tinCheck].forEach((el) => el?.addEventListener('input', updateWht));
-    updateWht();
+      [amountInput, rateSelect, tinCheck].forEach((el) => el.addEventListener('input', updateWht));
+      updateWht();
+    }
   }
 
   // 3. VAT Calculator Logic
   if (calcKind === 'vat') {
-    const amountInput = document.getElementById('vat-amount') as HTMLInputElement;
-    const modeSelect = document.getElementById('vat-mode') as HTMLSelectElement;
-    const netEl = document.getElementById('vat-net')!;
-    const taxEl = document.getElementById('vat-tax')!;
-    const grossEl = document.getElementById('vat-gross')!;
+    const amountInput = document.getElementById('vat-amount') as HTMLInputElement | null;
+    const modeSelect = document.getElementById('vat-mode') as HTMLSelectElement | null;
+    const netEl = document.getElementById('vat-net');
+    const taxEl = document.getElementById('vat-tax');
+    const grossEl = document.getElementById('vat-gross');
 
-    const updateVat = () => {
-      const amount = Math.max(0, Number(amountInput.value) || 0);
-      const mode = modeSelect.value;
+    if (amountInput && modeSelect && netEl && taxEl && grossEl) {
+      const updateVat = () => {
+        const amount = Math.max(0, Number(amountInput.value) || 0);
+        const mode = modeSelect.value;
 
-      if (mode === 'EXTRACT_VAT') {
-        const net = Number((amount / 1.075).toFixed(2));
-        const vat = Number((amount - net).toFixed(2));
-        netEl.textContent = formatNaira(net);
-        taxEl.textContent = formatNaira(vat);
-        grossEl.textContent = formatNaira(amount);
-      } else {
-        const vat = Number((amount * 0.075).toFixed(2));
-        const gross = Number((amount + vat).toFixed(2));
-        netEl.textContent = formatNaira(amount);
-        taxEl.textContent = formatNaira(vat);
-        grossEl.textContent = formatNaira(gross);
-      }
-    };
+        if (mode === 'EXTRACT_VAT') {
+          const net = Number((amount / 1.075).toFixed(2));
+          const vat = Number((amount - net).toFixed(2));
+          netEl.textContent = formatNaira(net);
+          taxEl.textContent = formatNaira(vat);
+          grossEl.textContent = formatNaira(amount);
+        } else {
+          const vat = Number((amount * 0.075).toFixed(2));
+          const gross = Number((amount + vat).toFixed(2));
+          netEl.textContent = formatNaira(amount);
+          taxEl.textContent = formatNaira(vat);
+          grossEl.textContent = formatNaira(gross);
+        }
+      };
 
-    [amountInput, modeSelect].forEach((el) => el?.addEventListener('input', updateVat));
-    updateVat();
+      [amountInput, modeSelect].forEach((el) => el.addEventListener('input', updateVat));
+      updateVat();
+    }
   }
 
   // 4. Waitlist Lead Modal
