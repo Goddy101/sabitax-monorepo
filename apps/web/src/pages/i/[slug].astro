@@ -537,8 +537,8 @@ const initials = invoice
     }
   }
 </style>
-
 <script>
+  // 1. Safe Copy Utility
   async function copyTextSafe(text: string): Promise<boolean> {
     if (!text) return false;
     try {
@@ -581,6 +581,7 @@ const initials = invoice
     });
   }
 
+  // 2. Bind Copy & Print Buttons
   wireCopyButton('copy-nuban-btn', 'Copied NUBAN ✓');
   wireCopyButton('copy-amount-btn', 'Copied ✓');
   wireCopyButton('sticky-copy-btn', 'Copied Account ✓');
@@ -588,10 +589,9 @@ const initials = invoice
   document.getElementById('buyer-pdf-btn')?.addEventListener('click', () => {
     window.print();
   });
-</script>
 
-
-const fundingBtn = document.getElementById('trigger-funding-btn');
+  // 3. MarinaStreet Funding Trigger
+  const fundingBtn = document.getElementById('trigger-funding-btn') as HTMLButtonElement | null;
   if (fundingBtn) {
     fundingBtn.addEventListener('click', async () => {
       const phone = window.prompt('Enter your WhatsApp number to receive your MarinaStreet funding offer:');
@@ -602,6 +602,8 @@ const fundingBtn = document.getElementById('trigger-funding-btn');
 
       try {
         const slug = window.location.pathname.split('/').pop();
+        const API_BASE = import.meta.env.PUBLIC_API_URL || 'http://localhost:8787';
+        
         const res = await fetch(`${API_BASE}/api/finance/${slug}`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -622,3 +624,43 @@ const fundingBtn = document.getElementById('trigger-funding-btn');
       }
     });
   }
+
+  // 4. SabiTax Pro Waitlist Trigger
+  const waitlistBtn = document.querySelector('[data-waitlist-feature]') as HTMLButtonElement | null;
+  if (waitlistBtn) {
+    waitlistBtn.addEventListener('click', async () => {
+      const feature = waitlistBtn.getAttribute('data-waitlist-feature');
+      const phone = window.prompt('Enter your WhatsApp number to join the waitlist:');
+      if (!phone || phone.length < 10) return;
+      
+      const originalText = waitlistBtn.textContent;
+      waitlistBtn.textContent = 'Joining...';
+      waitlistBtn.disabled = true;
+      
+      try {
+        const API_BASE = import.meta.env.PUBLIC_API_URL || 'http://localhost:8787';
+        const res = await fetch(`${API_BASE}/api/waitlist`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          // Extract the business name from the page title (e.g. "Invoice 123... - Kemi Digital")
+          body: JSON.stringify({ 
+            featureRequested: feature, 
+            contactPhone: phone, 
+            businessName: document.title.split('—').pop()?.trim() || 'Invoice Viewer'
+          })
+        });
+        
+        if (res.ok) {
+          waitlistBtn.textContent = 'Joined Pro Waitlist ✓';
+          waitlistBtn.classList.replace('bg-emerald-600', 'bg-slate-700');
+        } else {
+          throw new Error('Failed');
+        }
+      } catch(e) {
+        window.alert('Network error. Please try again.');
+        waitlistBtn.textContent = originalText || 'Join Pro Waitlist →';
+        waitlistBtn.disabled = false;
+      }
+    });
+  }
+</script>
