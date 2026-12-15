@@ -30,7 +30,9 @@ interface HostedInvoiceData {
 
 const SLUG_REGEX = /^[a-z0-9]{5,20}$/;
 const rawSlug = (Astro.params.slug || '').trim().toLowerCase();
-const apiBaseUrl = import.meta.env.PUBLIC_API_URL || 'http://localhost:8787';
+const apiBaseUrl =
+  import.meta.env.PUBLIC_API_URL ||
+  (import.meta.env.PROD ? 'https://api.sabitax.link' : 'http://localhost:8787');
 
 Astro.response.headers.set('Cache-Control', 'no-store');
 

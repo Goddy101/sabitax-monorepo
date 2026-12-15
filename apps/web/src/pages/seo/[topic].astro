@@ -8,7 +8,9 @@ import {
 
 const rawSlug = (Astro.params.topic || '').trim().toLowerCase();
 const topic = getSeoTopicBySlug(rawSlug);
-const apiBaseUrl = import.meta.env.PUBLIC_API_URL || 'http://localhost:8787';
+const apiBaseUrl =
+  import.meta.env.PUBLIC_API_URL ||
+  (import.meta.env.PROD ? 'https://api.sabitax.link' : 'http://localhost:8787');
 
 if (!topic) {
   Astro.response.status = 404;
